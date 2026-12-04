@@ -1,24 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, ShoppingCart, Package, ClipboardList,
-  Warehouse, Download, RotateCcw, Smartphone, X
+  Warehouse, Download, RotateCcw, Smartphone, X, Users
 } from 'lucide-react';
 import StoreDashboard from './StoreDashboard';
 import StorePDV from './StorePDV';
 import StoreProducts from './StoreProducts';
 import StoreOrders from './StoreOrders';
 import StoreInventory from './StoreInventory';
+import StoreCRM from './StoreCRM';
 import ThemeToggle from './ThemeToggle';
 import { tiktokStoreService } from '../services/tiktokStoreService';
 
-export type StoreView = 'dashboard' | 'pdv' | 'products' | 'orders' | 'inventory';
+export type StoreView = 'dashboard' | 'pdv' | 'products' | 'orders' | 'inventory' | 'crm';
 
 const NAV: { id: StoreView; label: string; shortLabel: string; Icon: any }[] = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Início', Icon: LayoutDashboard },
   { id: 'pdv', label: 'Caixa / Live', shortLabel: 'Caixa', Icon: ShoppingCart },
-  { id: 'products', label: 'Produtos', shortLabel: 'Produtos', Icon: Package },
+  { id: 'products', label: 'Produtos', shortLabel: 'Prod.', Icon: Package },
   { id: 'orders', label: 'Pedidos', shortLabel: 'Pedidos', Icon: ClipboardList },
   { id: 'inventory', label: 'Estoque', shortLabel: 'Estoque', Icon: Warehouse },
+  { id: 'crm', label: 'CRM Leads', shortLabel: 'CRM', Icon: Users },
 ];
 
 const StoreShell: React.FC = () => {
@@ -58,6 +60,7 @@ const StoreShell: React.FC = () => {
     products: <StoreProducts key={`prod-${refreshKey}`} />,
     orders: <StoreOrders key={`ord-${refreshKey}`} />,
     inventory: <StoreInventory key={`inv-${refreshKey}`} />,
+    crm: <StoreCRM key={`crm-${refreshKey}`} />,
   };
 
   return (
@@ -158,7 +161,7 @@ const StoreShell: React.FC = () => {
       </main>
 
       {/* Mobile App Bottom Tab Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 th-surface border-t th-border safe-bottom grid grid-cols-5 px-1 pt-1.5 pb-1.5 shadow-2xl">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 th-surface border-t th-border safe-bottom grid grid-cols-6 px-1 pt-1.5 pb-1.5 shadow-2xl">
         {NAV.map(({ id, shortLabel, Icon }) => {
           const active = view === id;
           return (

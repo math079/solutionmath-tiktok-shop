@@ -1,5 +1,19 @@
 export type TikTokChannel = 'Live Shop' | 'Vídeo Curto' | 'Afiliado' | 'Vitrine';
 export type OrderStatus = 'Pago' | 'Enviado' | 'Pendente' | 'Cancelado';
+export type CrmStage = 'Novo Lead' | 'Em Contato' | 'Negociando' | 'Cliente';
+export type CrmOrigin = 'Live Shop' | 'Vídeo Curto' | 'DM TikTok' | 'Afiliado' | 'Comentário';
+
+export interface CrmLead {
+  id: number;
+  name: string;
+  tiktok_handle: string;
+  phone: string;
+  origin: CrmOrigin;
+  stage: CrmStage;
+  estimated_value: number;
+  notes: string;
+  created_at: string;
+}
 
 export interface Product {
   id: number;
@@ -74,9 +88,73 @@ interface StoreDB {
   products: Product[];
   orders: Order[];
   moves: StockMove[];
+  crmLeads?: CrmLead[];
   nextProductId: number;
   nextOrderId: number;
   nextMoveId: number;
+  nextLeadId?: number;
+}
+
+function buildInitialCrmLeads(): CrmLead[] {
+  const now = Date.now();
+  const h = (hoursAgo: number) => new Date(now - hoursAgo * 3600 * 1000).toISOString();
+  return [
+    {
+      id: 1,
+      name: 'Mariana Lopes (Creator)',
+      tiktok_handle: '@marilopes.glow',
+      phone: '11988776655',
+      origin: 'Afiliado',
+      stage: 'Negociando',
+      estimated_value: 1450,
+      notes: '120k seguidores — quer kit Sérum + Ring Light para divulgar com 12% de comissão.',
+      created_at: h(3),
+    },
+    {
+      id: 2,
+      name: 'Gabriel Oliveira',
+      tiktok_handle: '@gabi.techbr',
+      phone: '11977665544',
+      origin: 'Live Shop',
+      stage: 'Novo Lead',
+      estimated_value: 299.8,
+      notes: 'Pediu link no chat da live para 2x Mini Impressora Térmica.',
+      created_at: h(1),
+    },
+    {
+      id: 3,
+      name: 'Camila Ferreira',
+      tiktok_handle: '@camilaf.beauty',
+      phone: '21999887766',
+      origin: 'Live Shop',
+      stage: 'Cliente',
+      estimated_value: 239.7,
+      notes: 'Compradora recorrente de skincare. Avisar quando chegar reposição de garrafas.',
+      created_at: h(10),
+    },
+    {
+      id: 4,
+      name: 'Thiago Martins',
+      tiktok_handle: '@thiagofit.sp',
+      phone: '11966554433',
+      origin: 'Vídeo Curto',
+      stage: 'Em Contato',
+      estimated_value: 480,
+      notes: 'Interesse em atacado/combo de Creatina 300g para academia.',
+      created_at: h(18),
+    },
+    {
+      id: 5,
+      name: 'Larissa Rocha',
+      tiktok_handle: '@larissarocha',
+      phone: '31991234567',
+      origin: 'DM TikTok',
+      stage: 'Novo Lead',
+      estimated_value: 139.9,
+      notes: 'Perguntou medidas do Conjunto Fitness Seamless P/M.',
+      created_at: h(5),
+    },
+  ];
 }
 
 function buildInitialSeed(): StoreDB {
@@ -253,9 +331,11 @@ function buildInitialSeed(): StoreDB {
     products,
     orders,
     moves,
+    crmLeads: buildInitialCrmLeads(),
     nextProductId: 7,
     nextOrderId: 1043,
     nextMoveId: 6,
+    nextLeadId: 6,
   };
 }
 
@@ -265,6 +345,11 @@ function loadDB(): StoreDB {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed.products) && Array.isArray(parsed.orders)) {
+        if (!Array.isArray(parsed.crmLeads)) {
+          parsed.crmLeads = buildInitialCrmLeads();
+          parsed.nextLeadId = 6;
+          saveDB(parsed);
+        }
         return parsed;
       }
     }
@@ -408,6 +493,49 @@ export const tiktokStoreService = {
   updateOrderStatus(id: number, status: OrderStatus): void {
     const db = loadDB();
     db.orders = db.orders.map(o => (o.id === id ? { ...o, status } : o));
+    saveDB(db);
+  },
+
+  getCrmLeads(): CrmLead[] {
+    return loadDB().crmLeads || [];
+  },
+
+  saveCrmLead(input: Omit<CrmLead, 'id' | 'created_at'>, editId?: number | null): CrmLead {
+    const db = loadDB();
+    const list = db.crmLeads || [];
+    if (editId) {
+      let updated: CrmLead | null = null;
+      db.crmLeads = list.map(l => {
+        if (l.id === editId) {
+          updated = { ...l, ...input, id: editId };
+          return updated;
+        }
+        return l;
+      });
+      saveDB(db);
+      return updated!;
+    }
+    const nextId = (db.nextLeadId || list.length + 1);
+    db.nextLeadId = nextId + 1;
+    const created: CrmLead = {
+      ...input,
+      id: nextId,
+      created_at: new Date().toISOString(),
+    };
+    db.crmLeads = [created, ...list];
+    saveDB(db);
+    return created;
+  },
+
+  moveCrmStage(id: number, stage: CrmStage): void {
+    const db = loadDB();
+    db.crmLeads = (db.crmLeads || []).map(l => (l.id === id ? { ...l, stage } : l));
+    saveDB(db);
+  },
+
+  deleteCrmLead(id: number): void {
+    const db = loadDB();
+    db.crmLeads = (db.crmLeads || []).filter(l => l.id !== id);
     saveDB(db);
   },
 
