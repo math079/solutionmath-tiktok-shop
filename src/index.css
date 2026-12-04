@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════════════
+   LIGHT THEME
+═══════════════════════════════════════ */
+:root {
+  --color-background:  #f5f6f8;
+  --color-surface:     #ffffff;
+  --color-surface2:    #eff1f5;
+  --color-border:      #e2e5ec;
+  --color-text:        #0f172a;
+  --color-text-muted:  #64748b;
+  --color-text-sub:    #94a3b8;
+  --color-primary:     #fe2c55;
+  --color-secondary:   #00c2ba;
+  --color-shadow:      rgba(15, 23, 42, 0.06);
+}
+
+/* ═══════════════════════════════════════
+   DARK THEME (TikTok Shop Default)
+═══════════════════════════════════════ */
+.dark {
+  --color-background:  #09090d;
+  --color-surface:     #12121a;
+  --color-surface2:    #1b1b26;
+  --color-border:      #262636;
+  --color-text:        #f8fafc;
+  --color-text-muted:  #94a3b8;
+  --color-text-sub:    #64748b;
+  --color-primary:     #fe2c55;
+  --color-secondary:   #25f4ee;
+  --color-shadow:      rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+@layer utilities {
+  .th-bg       { background-color: var(--color-background); }
+  .th-surface  { background-color: var(--color-surface); }
+  .th-surface2 { background-color: var(--color-surface2); }
+  .th-border   { border-color: var(--color-border); }
+  .th-text     { color: var(--color-text); }
+  .th-muted    { color: var(--color-text-muted); }
+
+  .th-input {
+    background-color: var(--color-surface2);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    color: var(--color-text);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .th-input-search {
+    padding-left: 2.5rem !important;
+  }
+  .th-input:focus {
+    border-color: #fe2c55;
+  }
+  .th-input::placeholder {
+    color: var(--color-text-sub);
+  }
+
+  .th-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .th-card:hover {
+    box-shadow: 0 4px 20px var(--color-shadow);
+  }
+
+  .th-sidebar {
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+  }
+
+  .th-topbar {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .nav-active {
+    background: linear-gradient(90deg, rgba(254, 44, 85, 0.16), rgba(37, 244, 238, 0.08));
+    color: #fe2c55;
+    border: 1px solid rgba(254, 44, 85, 0.35);
+  }
+
+  .tiktok-gradient {
+    background: linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%);
+  }
+
+  .tiktok-pill {
+    background: linear-gradient(135deg, rgba(37, 244, 238, 0.14), rgba(254, 44, 85, 0.14));
+    border: 1px solid rgba(254, 44, 85, 0.28);
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+
+  @keyframes pulse-neon {
+    0%, 100% { box-shadow: 0 0 10px rgba(254, 44, 85, 0.35); }
+    50%       { box-shadow: 0 0 22px rgba(37, 244, 238, 0.45); }
+  }
+  .pulse-neon { animation: pulse-neon 2.2s ease-in-out infinite; }
+}
