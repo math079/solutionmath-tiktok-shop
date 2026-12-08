@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, ShoppingCart, Package, ClipboardList,
-  Warehouse, Download, RotateCcw, Smartphone, X, Users, ArrowLeft, Settings
+  Warehouse, Download, RotateCcw, Smartphone, X, Users, ArrowLeft, Settings, PlayCircle
 } from 'lucide-react';
 import StoreDashboard from './StoreDashboard';
 import StorePDV from './StorePDV';
@@ -10,6 +10,7 @@ import StoreOrders from './StoreOrders';
 import StoreInventory from './StoreInventory';
 import StoreCRM from './StoreCRM';
 import StoreSettings from './StoreSettings';
+import DemoTutorial, { TUTORIAL_STEPS } from './DemoTutorial';
 import ThemeToggle from './ThemeToggle';
 import { OperationConfig, tiktokStoreService } from '../services/tiktokStoreService';
 
@@ -35,6 +36,36 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
 
+  // Tutorial interativo funcional
+  const [tutorialDoneIds, setTutorialDoneIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('sm_tiktok_tutorial_done_v1');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    const cfg = tiktokStoreService.getOperationConfig();
+    return cfg.onboardingCompleted ? ['dashboard', 'settings'] : ['dashboard'];
+  });
+  const [tutorialCollapsed, setTutorialCollapsed] = useState(false);
+  const [tutorialHidden, setTutorialHidden] = useState(false);
+
+  const markTutorialDone = (id: string) => {
+    setTutorialDoneIds(prev => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      localStorage.setItem('sm_tiktok_tutorial_done_v1', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleNavigateView = (nextView: StoreView) => {
+    setView(nextView);
+    if (nextView === 'inventory') {
+      markTutorialDone('inventory');
+    }
+  };
+
   useEffect(() => {
     const handler = (e: Event) => {
       e.preventDefault();
@@ -58,21 +89,41 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
     if (!confirm('Restaurar dados iniciais de demonstração do TikTok Shop?')) return;
     tiktokStoreService.resetDemo();
     setOpConfig(tiktokStoreService.getOperationConfig());
+    const resetDone = ['dashboard'];
+    setTutorialDoneIds(resetDone);
+    localStorage.setItem('sm_tiktok_tutorial_done_v1', JSON.stringify(resetDone));
+    setTutorialHidden(false);
+    setTutorialCollapsed(false);
     setRefreshKey(k => k + 1);
   };
 
   const VIEWS: Record<StoreView, React.ReactNode> = {
-    dashboard: <StoreDashboard key={`dash-${refreshKey}`} onNavigate={setView} />,
-    pdv: <StorePDV key={`pdv-${refreshKey}`} />,
+    dashboard: <StoreDashboard key={`dash-${refreshKey}`} onNavigate={handleNavigateView} />,
+    pdv: (
+      <StorePDV
+        key={`pdv-${refreshKey}`}
+        onOrderCreated={() => {
+          markTutorialDone('pdv');
+        }}
+      />
+    ),
     products: <StoreProducts key={`prod-${refreshKey}`} />,
     orders: <StoreOrders key={`ord-${refreshKey}`} />,
     inventory: <StoreInventory key={`inv-${refreshKey}`} />,
-    crm: <StoreCRM key={`crm-${refreshKey}`} />,
+    crm: (
+      <StoreCRM
+        key={`crm-${refreshKey}`}
+        onLeadAction={() => {
+          markTutorialDone('crm');
+        }}
+      />
+    ),
     settings: (
       <StoreSettings
         key={`set-${refreshKey}`}
         onConfigSaved={cfg => {
           setOpConfig(cfg);
+          markTutorialDone('settings');
           setRefreshKey(k => k + 1);
         }}
       />
@@ -105,7 +156,7 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
             {NAV.map(({ id, label, Icon }) => (
               <button
                 key={id}
-                onClick={() => setView(id)}
+                onClick={() => handleNavigateView(id)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${
                   view === id
                     ? 'nav-active font-bold'
@@ -118,7 +169,7 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
             ))}
 
             <button
-              onClick={() => setView('settings')}
+              onClick={() => handleNavigateView('settings')}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${
                 view === 'settings'
                   ? 'nav-active font-bold'
@@ -133,6 +184,17 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
 
         {/* Bottom PC Actions */}
         <div className="space-y-2 pt-4 border-t th-border px-1">
+          {tutorialHidden && (
+            <button
+              onClick={() => {
+                setTutorialHidden(false);
+                setTutorialCollapsed(false);
+              }}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-colors"
+            >
+              <PlayCircle size={13} /> Abrir Tutorial ({tutorialDoneIds.length}/{TUTORIAL_STEPS.length})
+            </button>
+          )}
           {onBackToLanding && (
             <button
               onClick={onBackToLanding}
@@ -186,8 +248,20 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
+          {tutorialHidden && (
+            <button
+              onClick={() => {
+                setTutorialHidden(false);
+                setTutorialCollapsed(false);
+              }}
+              className="p-1.5 rounded-xl bg-primary/15 text-primary border border-primary/30"
+              title="Abrir Tutorial"
+            >
+              <PlayCircle size={14} />
+            </button>
+          )}
           <button
-            onClick={() => setView('settings')}
+            onClick={() => handleNavigateView('settings')}
             className={`p-1.5 rounded-xl border ${
               view === 'settings' ? 'border-primary text-primary bg-primary/10' : 'th-border th-surface2 th-muted'
             }`}
@@ -216,7 +290,20 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 p-3.5 sm:p-6 pb-24 md:pb-6 md:h-screen md:overflow-y-auto">
-        <div className="max-w-7xl mx-auto h-full">{VIEWS[view]}</div>
+        <div className="max-w-7xl mx-auto h-full">
+          <DemoTutorial
+            currentView={view}
+            completedIds={tutorialDoneIds}
+            collapsed={tutorialCollapsed}
+            hidden={tutorialHidden}
+            onToggleCollapse={() => setTutorialCollapsed(c => !c)}
+            onHide={() => setTutorialHidden(true)}
+            onGoToStep={step => handleNavigateView(step.view)}
+            onMarkDone={markTutorialDone}
+            onBackToOffer={onBackToLanding}
+          />
+          {VIEWS[view]}
+        </div>
       </main>
 
       {/* Mobile App Bottom Tab Navigation */}
@@ -226,7 +313,7 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
           return (
             <button
               key={id}
-              onClick={() => setView(id)}
+              onClick={() => handleNavigateView(id)}
               className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition-all ${
                 active ? 'text-primary font-bold' : 'th-muted'
               }`}

@@ -26,7 +26,11 @@ const CHANNELS: { id: TikTokChannel; label: string; defaultAffiliate: number; ic
   { id: 'Vitrine', label: 'Vitrine', defaultAffiliate: 0, icon: Store },
 ];
 
-const StorePDV: React.FC = () => {
+interface StorePDVProps {
+  onOrderCreated?: () => void;
+}
+
+const StorePDV: React.FC<StorePDVProps> = ({ onOrderCreated }) => {
   const [opConfig] = useState(() => tiktokStoreService.getOperationConfig());
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
@@ -124,6 +128,7 @@ const StorePDV: React.FC = () => {
     setSuccessId(order.id);
     clearCart();
     loadProducts();
+    onOrderCreated?.();
     setTimeout(() => setSuccessId(null), 4000);
   };
 

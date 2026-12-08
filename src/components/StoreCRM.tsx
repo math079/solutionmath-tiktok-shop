@@ -29,7 +29,11 @@ const EMPTY_FORM: Omit<CrmLead, 'id' | 'created_at'> = {
   notes: '',
 };
 
-const StoreCRM: React.FC = () => {
+interface StoreCRMProps {
+  onLeadAction?: () => void;
+}
+
+const StoreCRM: React.FC<StoreCRMProps> = ({ onLeadAction }) => {
   const [leads, setLeads] = useState<CrmLead[]>([]);
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<'Todos' | CrmStage>('Todos');
@@ -81,6 +85,7 @@ const StoreCRM: React.FC = () => {
     setEditId(null);
     setForm(EMPTY_FORM);
     load();
+    onLeadAction?.();
   };
 
   const remove = (id: number) => {
@@ -95,6 +100,7 @@ const StoreCRM: React.FC = () => {
     if (!next) return;
     tiktokStoreService.moveCrmStage(lead.id, next.id);
     load();
+    onLeadAction?.();
   };
 
   const whatsappHref = (phone: string, name: string) => {

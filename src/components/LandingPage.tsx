@@ -309,73 +309,76 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
         </div>
       </section>
 
-      {/* VSL PLAYER OU SHOWCASE INTERATIVO (ZERO ELEMENTOS DE EDIÇÃO VISÍVEIS PARA VISITANTES) */}
+      {/* VSL EM FORMATO DE VÍDEO 16:9 (SEM CAMPOS DE CONFIG NA TELA) */}
       <section id="apresentacao" className="px-4 sm:px-6 pb-16">
         <div className="max-w-4xl mx-auto th-card p-4 sm:p-6 shadow-xl border-t-4 border-t-primary space-y-5">
+          <div className="text-center space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary">
+              <Play size={11} /> Assista à Apresentação (2 min)
+            </span>
+            <h2 className="text-lg sm:text-2xl font-extrabold th-text">{VSL_CONFIG.headline}</h2>
+            <p className="text-xs sm:text-sm th-muted max-w-2xl mx-auto">{VSL_CONFIG.subheadline}</p>
+          </div>
+
           {embed.type !== 'none' ? (
-            <>
-              <div className="text-center space-y-1.5">
-                <h2 className="text-lg sm:text-2xl font-extrabold th-text">{VSL_CONFIG.headline}</h2>
-                <p className="text-xs sm:text-sm th-muted">{VSL_CONFIG.subheadline}</p>
-              </div>
-              <div className="relative w-full aspect-video rounded-2xl overflow-hidden th-surface2 border th-border">
-                {embed.type === 'iframe' ? (
-                  <iframe
-                    src={embed.src}
-                    className="w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    title="Apresentação TikTok Shop OS"
-                  />
-                ) : (
-                  <video src={embed.src} controls className="w-full h-full object-cover" />
-                )}
-              </div>
-            </>
+            <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border th-border shadow-2xl">
+              {embed.type === 'iframe' ? (
+                <iframe
+                  src={embed.src}
+                  className="w-full h-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title="Apresentação TikTok Shop OS"
+                />
+              ) : (
+                <video src={embed.src} controls className="w-full h-full object-cover" />
+              )}
+            </div>
           ) : (
-            /* Showcase Visual Limpo (quando o vídeo VSL ainda não foi inserido em VSL_CONFIG.videoUrl) */
-            <div className="space-y-5">
-              <div className="text-center space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500">
-                  <Play size={11} /> Visão Real do Sistema por Dentro
+            /* Player visual em formato VSL 16:9 pronto para o vídeo — clique abre a demo guiada */
+            <div
+              onClick={onOpenApp}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => e.key === 'Enter' && onOpenApp()}
+              className="group relative w-full aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-[#0b0b12] via-[#151522] to-[#1d111b] border border-white/10 shadow-2xl cursor-pointer flex flex-col justify-between p-4 sm:p-6"
+            >
+              {/* Topo discreto do player */}
+              <div className="flex items-center justify-between text-[11px] text-white/80">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 font-semibold">
+                  <span className="w-2 h-2 rounded-full bg-[#fe2c55] animate-pulse" />
+                  TikTok Shop OS · Solution Math
                 </span>
-                <h2 className="text-lg sm:text-2xl font-extrabold th-text">{VSL_CONFIG.headline}</h2>
-                <p className="text-xs sm:text-sm th-muted max-w-2xl mx-auto">{VSL_CONFIG.subheadline}</p>
+                <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 font-mono">
+                  01:45
+                </span>
               </div>
 
-              {/* Simulação Limpa do Painel */}
-              <div className="rounded-2xl th-surface2 border th-border p-4 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between border-b th-border pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-bold th-muted ml-2">TikTok Shop OS · Painel Ao Vivo</span>
-                  </div>
-                  <span className="text-[11px] font-bold text-emerald-500">● Live Shop Ativa</span>
+              {/* Centro com Play VSL */}
+              <div className="flex flex-col items-center justify-center text-center gap-3 my-auto">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full tiktok-gradient flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
+                  <Play size={30} className="text-white fill-white ml-1" />
                 </div>
+                <div className="space-y-1 max-w-md">
+                  <p className="text-white font-extrabold text-sm sm:text-lg leading-snug">
+                    Veja na prática como controlar Caixa, Estoque, Taxas e Lucro Real
+                  </p>
+                  <p className="text-white/70 text-[11px] sm:text-xs">
+                    Toque para abrir a demonstração interativa com tutorial guiado
+                  </p>
+                </div>
+              </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="th-card p-3.5">
-                    <p className="text-[10px] th-muted uppercase font-bold">Vendas Hoje (GMV)</p>
-                    <p className="text-lg sm:text-xl font-black th-text mt-0.5">R$ 2.480</p>
-                    <p className="text-[10px] text-primary font-semibold">19 pedidos hoje</p>
-                  </div>
-                  <div className="th-card p-3.5">
-                    <p className="text-[10px] th-muted uppercase font-bold">Taxas + Afiliados</p>
-                    <p className="text-lg sm:text-xl font-black text-rose-400 mt-0.5">- R$ 396</p>
-                    <p className="text-[10px] th-muted">Descontado automático</p>
-                  </div>
-                  <div className="th-card p-3.5 border-emerald-500/40">
-                    <p className="text-[10px] th-muted uppercase font-bold">Lucro Líquido Real</p>
-                    <p className="text-lg sm:text-xl font-black text-emerald-500 mt-0.5">R$ 1.294</p>
-                    <p className="text-[10px] text-emerald-500 font-semibold">Margem livre: 52,1%</p>
-                  </div>
-                  <div className="th-card p-3.5">
-                    <p className="text-[10px] th-muted uppercase font-bold">Alertas Estoque</p>
-                    <p className="text-lg sm:text-xl font-black text-amber-500 mt-0.5">2 SKUs</p>
-                    <p className="text-[10px] th-muted">Aviso antes de zerar</p>
-                  </div>
+              {/* Barra inferior estilo player de vídeo VSL */}
+              <div className="space-y-2">
+                <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+                  <div className="w-1/3 h-full tiktok-gradient rounded-full" />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-white/70">
+                  <span className="flex items-center gap-2">
+                    <Play size={12} className="text-white" /> Reproduzir apresentação
+                  </span>
+                  <span>HD · App + PC</span>
                 </div>
               </div>
             </div>
@@ -392,7 +395,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
               onClick={onOpenApp}
               className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl th-surface2 border th-border text-xs font-bold hover:border-primary/50"
             >
-              <ExternalLink size={14} className="text-primary" /> Abrir Demonstração Interativa
+              <ExternalLink size={14} className="text-primary" /> Abrir Demonstração com Tutorial
             </button>
           </div>
         </div>
