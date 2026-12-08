@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ShoppingBag, TrendingUp, DollarSign, ShoppingCart,
-  AlertTriangle, Award, Package, Radio, Sparkles, ArrowRight
+  AlertTriangle, Award, Package, Radio, Sparkles, ArrowRight, Settings, Target
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { DashData, tiktokStoreService } from '../services/tiktokStoreService';
@@ -10,7 +10,7 @@ const fmt = (n: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
 
 interface StoreDashboardProps {
-  onNavigate?: (view: 'dashboard' | 'pdv' | 'products' | 'orders' | 'inventory') => void;
+  onNavigate?: (view: 'dashboard' | 'pdv' | 'products' | 'orders' | 'inventory' | 'crm' | 'settings') => void;
 }
 
 const KPI = ({
@@ -47,9 +47,11 @@ const CHANNEL_COLORS: Record<string, string> = {
 
 const StoreDashboard: React.FC<StoreDashboardProps> = ({ onNavigate }) => {
   const [data, setData] = useState<DashData | null>(null);
+  const [opConfig, setOpConfig] = useState(() => tiktokStoreService.getOperationConfig());
 
   const load = () => {
     setData(tiktokStoreService.getDashboard());
+    setOpConfig(tiktokStoreService.getOperationConfig());
   };
 
   useEffect(() => {
@@ -72,23 +74,45 @@ const StoreDashboard: React.FC<StoreDashboardProps> = ({ onNavigate }) => {
   }));
 
   const maxChannel = Math.max(1, ...data.byChannel.map(c => c.total));
+  const goal = opConfig.monthlyProfitGoal || 15000;
+  const goalPct = Math.min(100, (data.netProfitMonth / goal) * 100);
 
   return (
     <div className="space-y-5 sm:space-y-6">
+      {/* Banner rápido de Setup se ainda não configurou a própria loja */}
+      {!opConfig.onboardingCompleted && onNavigate && (
+        <div className="th-card p-4 border-l-4 border-l-primary flex flex-col sm:flex-row sm:items-center justify-between gap-3 tiktok-pill">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-extrabold th-text">
+              Personalize com os dados da sua loja em 30 segundos!
+            </p>
+            <p className="text-[11px] th-muted">
+              Coloque o nome da sua loja, @, taxa do TikTok e comissão de afiliados para o sistema calcular tudo automático.
+            </p>
+          </div>
+          <button
+            onClick={() => onNavigate('settings')}
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold flex-shrink-0 hover:bg-primary/90"
+          >
+            <Settings size={14} /> Configurar Minha Loja
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tiktok-pill text-primary">
-              <Radio size={11} className="animate-pulse" /> TikTok Shop Ao Vivo
+              <Radio size={11} className="animate-pulse" /> {opConfig.tiktokHandle}
             </span>
             <span className="text-[11px] text-emerald-500 font-semibold">● Sincronizado</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold th-text flex items-center gap-2">
-            <ShoppingBag size={22} className="text-primary" /> Painel TikTok Shop
+            <ShoppingBag size={22} className="text-primary" /> {opConfig.storeName}
           </h1>
           <p className="text-xs sm:text-sm th-muted mt-0.5">
-            {todayFormatted} — GMV, lucro líquido real e estoque
+            {todayFormatted} — Taxas: {opConfig.defaultPlatformFeePct}% plataforma · {opConfig.defaultAffiliatePct}% afiliado
           </p>
         </div>
 
@@ -107,6 +131,24 @@ const StoreDashboard: React.FC<StoreDashboardProps> = ({ onNavigate }) => {
           >
             ↻ Atualizar
           </button>
+        </div>
+      </div>
+
+      {/* Meta de Lucro Mensal */}
+      <div className="th-card p-4 border-l-4 border-l-emerald-500 space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold th-text flex items-center gap-1.5">
+            <Target size={14} className="text-emerald-500" /> Meta de Lucro Líquido do Mês
+          </span>
+          <span className="font-bold text-emerald-500">
+            {fmt(data.netProfitMonth)} de {fmt(goal)} ({goalPct.toFixed(1)}%)
+          </span>
+        </div>
+        <div className="w-full h-2 rounded-full th-surface2 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+            style={{ width: `${Math.max(0, goalPct)}%` }}
+          />
         </div>
       </div>
 

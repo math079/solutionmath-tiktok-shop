@@ -27,6 +27,7 @@ const CHANNELS: { id: TikTokChannel; label: string; defaultAffiliate: number; ic
 ];
 
 const StorePDV: React.FC = () => {
+  const [opConfig] = useState(() => tiktokStoreService.getOperationConfig());
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -35,7 +36,7 @@ const StorePDV: React.FC = () => {
   const [channel, setChannel] = useState<TikTokChannel>('Live Shop');
   const [clientName, setClientName] = useState('');
   const [tiktokHandle, setTiktokHandle] = useState('');
-  const [platformFeePct, setPlatformFeePct] = useState(6);
+  const [platformFeePct, setPlatformFeePct] = useState(() => opConfig.defaultPlatformFeePct ?? 6);
   const [affiliateFeePct, setAffiliateFeePct] = useState(0);
   const [successId, setSuccessId] = useState<number | null>(null);
   const [filteredProds, setFilteredProds] = useState<Product[]>([]);
@@ -64,8 +65,12 @@ const StorePDV: React.FC = () => {
 
   const handleSelectChannel = (ch: TikTokChannel) => {
     setChannel(ch);
-    const found = CHANNELS.find(c => c.id === ch);
-    if (found) setAffiliateFeePct(found.defaultAffiliate);
+    if (ch === 'Afiliado') {
+      setAffiliateFeePct(opConfig.defaultAffiliatePct ?? 12);
+    } else {
+      const found = CHANNELS.find(c => c.id === ch);
+      if (found) setAffiliateFeePct(found.defaultAffiliate);
+    }
   };
 
   const addToCart = (p: Product) => {
@@ -101,7 +106,8 @@ const StorePDV: React.FC = () => {
   const totalCost = cart.reduce((s, c) => s + c.cost_price * c.qty, 0);
   const platformFee = (total * platformFeePct) / 100;
   const affiliateFee = (total * affiliateFeePct) / 100;
-  const netProfit = total - totalCost - platformFee - affiliateFee;
+  const packagingCost = cart.length > 0 ? opConfig.packagingCostPerOrder || 0 : 0;
+  const netProfit = total - totalCost - platformFee - affiliateFee - packagingCost;
 
   const finalizeSale = () => {
     if (cart.length === 0) return;
@@ -368,8 +374,8 @@ const StorePDV: React.FC = () => {
               <span>{fmt(subtotal)}</span>
             </div>
             <div className="flex justify-between th-muted">
-              <span>Taxas ({platformFeePct + affiliateFeePct}%) + Custo</span>
-              <span className="text-rose-400">− {fmt(totalCost + platformFee + affiliateFee)}</span>
+              <span>Taxas ({platformFeePct + affiliateFeePct}%) + Custo{packagingCost > 0 ? ' + Emb.' : ''}</span>
+              <span className="text-rose-400">− {fmt(totalCost + platformFee + affiliateFee + packagingCost)}</span>
             </div>
             <div className="flex justify-between font-bold text-base th-text pt-1">
               <span>Total Pedido</span>

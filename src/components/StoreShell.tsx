@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, ShoppingCart, Package, ClipboardList,
-  Warehouse, Download, RotateCcw, Smartphone, X, Users, ArrowLeft
+  Warehouse, Download, RotateCcw, Smartphone, X, Users, ArrowLeft, Settings
 } from 'lucide-react';
 import StoreDashboard from './StoreDashboard';
 import StorePDV from './StorePDV';
@@ -9,10 +9,11 @@ import StoreProducts from './StoreProducts';
 import StoreOrders from './StoreOrders';
 import StoreInventory from './StoreInventory';
 import StoreCRM from './StoreCRM';
+import StoreSettings from './StoreSettings';
 import ThemeToggle from './ThemeToggle';
-import { tiktokStoreService } from '../services/tiktokStoreService';
+import { OperationConfig, tiktokStoreService } from '../services/tiktokStoreService';
 
-export type StoreView = 'dashboard' | 'pdv' | 'products' | 'orders' | 'inventory' | 'crm';
+export type StoreView = 'dashboard' | 'pdv' | 'products' | 'orders' | 'inventory' | 'crm' | 'settings';
 
 const NAV: { id: StoreView; label: string; shortLabel: string; Icon: any }[] = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Início', Icon: LayoutDashboard },
@@ -30,6 +31,7 @@ interface StoreShellProps {
 const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
   const [view, setView] = useState<StoreView>('dashboard');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [opConfig, setOpConfig] = useState<OperationConfig>(() => tiktokStoreService.getOperationConfig());
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
 
@@ -55,6 +57,7 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
   const handleResetDemo = () => {
     if (!confirm('Restaurar dados iniciais de demonstração do TikTok Shop?')) return;
     tiktokStoreService.resetDemo();
+    setOpConfig(tiktokStoreService.getOperationConfig());
     setRefreshKey(k => k + 1);
   };
 
@@ -65,6 +68,15 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
     orders: <StoreOrders key={`ord-${refreshKey}`} />,
     inventory: <StoreInventory key={`inv-${refreshKey}`} />,
     crm: <StoreCRM key={`crm-${refreshKey}`} />,
+    settings: (
+      <StoreSettings
+        key={`set-${refreshKey}`}
+        onConfigSaved={cfg => {
+          setOpConfig(cfg);
+          setRefreshKey(k => k + 1);
+        }}
+      />
+    ),
   };
 
   return (
@@ -80,8 +92,8 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
               className="w-10 h-10 rounded-xl shadow-md flex-shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-sm font-extrabold th-text tracking-tight truncate">TikTok Shop OS</p>
-              <p className="text-[11px] font-semibold text-primary truncate">Solution Math Edition</p>
+              <p className="text-sm font-extrabold th-text tracking-tight truncate">{opConfig.storeName}</p>
+              <p className="text-[11px] font-semibold text-primary truncate">{opConfig.tiktokHandle}</p>
             </div>
           </div>
 
@@ -104,6 +116,18 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
                 <span>{label}</span>
               </button>
             ))}
+
+            <button
+              onClick={() => setView('settings')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${
+                view === 'settings'
+                  ? 'nav-active font-bold'
+                  : 'th-muted hover:text-primary hover:bg-primary/5 font-medium'
+              }`}
+            >
+              <Settings size={16} />
+              <span>Minha Operação</span>
+            </button>
           </nav>
         </div>
 
@@ -114,7 +138,7 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
               onClick={onBackToLanding}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border th-border th-surface2 text-xs font-semibold th-muted hover:text-primary transition-colors"
             >
-              <ArrowLeft size={13} /> Página de Vendas & VSL
+              <ArrowLeft size={13} /> Página do Produto
             </button>
           )}
           <button
@@ -156,12 +180,21 @@ const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
           )}
           <img src="./icon.svg" alt="TikTok Shop OS" className="w-8 h-8 rounded-lg flex-shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-extrabold th-text leading-tight truncate">TikTok Shop OS</p>
-            <p className="text-[10px] text-primary font-semibold truncate">Solution Math · App + PC</p>
+            <p className="text-sm font-extrabold th-text leading-tight truncate">{opConfig.storeName}</p>
+            <p className="text-[10px] text-primary font-semibold truncate">{opConfig.tiktokHandle}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
+          <button
+            onClick={() => setView('settings')}
+            className={`p-1.5 rounded-xl border ${
+              view === 'settings' ? 'border-primary text-primary bg-primary/10' : 'th-border th-surface2 th-muted'
+            }`}
+            title="Configurar Minha Operação"
+          >
+            <Settings size={14} />
+          </button>
           <button
             onClick={handleInstallClick}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl tiktok-pill text-[11px] font-bold th-text"

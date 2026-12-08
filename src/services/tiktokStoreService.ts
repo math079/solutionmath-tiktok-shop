@@ -3,6 +3,19 @@ export type OrderStatus = 'Pago' | 'Enviado' | 'Pendente' | 'Cancelado';
 export type CrmStage = 'Novo Lead' | 'Em Contato' | 'Negociando' | 'Cliente';
 export type CrmOrigin = 'Live Shop' | 'Vídeo Curto' | 'DM TikTok' | 'Afiliado' | 'Comentário';
 
+export interface OperationConfig {
+  storeName: string;
+  tiktokHandle: string;
+  ownerName: string;
+  whatsapp: string;
+  defaultPlatformFeePct: number;
+  defaultAffiliatePct: number;
+  packagingCostPerOrder: number;
+  monthlyProfitGoal: number;
+  planName: string;
+  onboardingCompleted: boolean;
+}
+
 export interface CrmLead {
   id: number;
   name: string;
@@ -89,10 +102,26 @@ interface StoreDB {
   orders: Order[];
   moves: StockMove[];
   crmLeads?: CrmLead[];
+  operationConfig?: OperationConfig;
   nextProductId: number;
   nextOrderId: number;
   nextMoveId: number;
   nextLeadId?: number;
+}
+
+function buildDefaultOperationConfig(): OperationConfig {
+  return {
+    storeName: 'Minha Loja TikTok',
+    tiktokHandle: '@minhaloja.br',
+    ownerName: 'Empreendedor',
+    whatsapp: '',
+    defaultPlatformFeePct: 6,
+    defaultAffiliatePct: 10,
+    packagingCostPerOrder: 4.5,
+    monthlyProfitGoal: 15000,
+    planName: 'TikTok Shop Essencial (R$ 120/mês)',
+    onboardingCompleted: false,
+  };
 }
 
 function buildInitialCrmLeads(): CrmLead[] {
@@ -332,6 +361,7 @@ function buildInitialSeed(): StoreDB {
     orders,
     moves,
     crmLeads: buildInitialCrmLeads(),
+    operationConfig: buildDefaultOperationConfig(),
     nextProductId: 7,
     nextOrderId: 1043,
     nextMoveId: 6,
@@ -345,11 +375,17 @@ function loadDB(): StoreDB {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed.products) && Array.isArray(parsed.orders)) {
+        let changed = false;
         if (!Array.isArray(parsed.crmLeads)) {
           parsed.crmLeads = buildInitialCrmLeads();
           parsed.nextLeadId = 6;
-          saveDB(parsed);
+          changed = true;
         }
+        if (!parsed.operationConfig) {
+          parsed.operationConfig = buildDefaultOperationConfig();
+          changed = true;
+        }
+        if (changed) saveDB(parsed);
         return parsed;
       }
     }
@@ -370,6 +406,28 @@ export const tiktokStoreService = {
     const seed = buildInitialSeed();
     saveDB(seed);
     return seed;
+  },
+
+  getOperationConfig(): OperationConfig {
+    return loadDB().operationConfig || buildDefaultOperationConfig();
+  },
+
+  saveOperationConfig(partial: Partial<OperationConfig>, syncAllProducts = false): OperationConfig {
+    const db = loadDB();
+    const updated: OperationConfig = {
+      ...(db.operationConfig || buildDefaultOperationConfig()),
+      ...partial,
+    };
+    db.operationConfig = updated;
+    if (syncAllProducts) {
+      db.products = db.products.map(p => ({
+        ...p,
+        tiktok_fee_pct: updated.defaultPlatformFeePct,
+        affiliate_comm_pct: updated.defaultAffiliatePct,
+      }));
+    }
+    saveDB(db);
+    return updated;
   },
 
   getProducts(): Product[] {
@@ -464,7 +522,8 @@ export const tiktokStoreService = {
     const costTotal = orderItems.reduce((s, i) => s + i.cost_price * i.qty, 0);
     const platform_fee = Number(((total * (payload.platform_fee_pct || 0)) / 100).toFixed(2));
     const affiliate_fee = Number(((total * (payload.affiliate_fee_pct || 0)) / 100).toFixed(2));
-    const net_profit = Number((total - costTotal - platform_fee - affiliate_fee).toFixed(2));
+    const packagingCost = db.operationConfig?.packagingCostPerOrder || 0;
+    const net_profit = Number((total - costTotal - platform_fee - affiliate_fee - packagingCost).toFixed(2));
 
     const order: Order = {
       id: orderId,

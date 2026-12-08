@@ -1,57 +1,45 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Play, Check, ArrowRight, Smartphone, Monitor, ShieldCheck,
   TrendingUp, Package, Users, Zap, MessageCircle, Sparkles,
-  Video, FileText, Copy, CheckCircle2, HelpCircle, ChevronDown,
-  ChevronUp, BarChart3, Radio, ExternalLink, Settings2
+  HelpCircle, ChevronDown, ChevronUp, BarChart3, Radio,
+  ExternalLink, X, CreditCard, Lock, CheckCircle2, Store
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import { tiktokStoreService } from '../services/tiktokStoreService';
 
 interface LandingPageProps {
   onOpenApp: () => void;
 }
 
 const WHATSAPP_NUMBER = '5511963384058';
-const VSL_STORAGE_KEY = 'sm_tiktok_vsl_config_v1';
 
-interface VslConfig {
-  videoUrl: string;
-  headline: string;
-  subheadline: string;
-  ctaText: string;
-}
-
-const DEFAULT_VSL: VslConfig = {
+/**
+ * ═══════════════════════════════════════════════════════
+ * CONFIGURAÇÃO DA VSL (Edite apenas a linha videoUrl abaixo)
+ * Cole seu link do YouTube, Vimeo, Loom ou MP4 direto.
+ * Se ficar vazio (''), exibe o Preview Interativo da Loja.
+ * ═══════════════════════════════════════════════════════
+ */
+const VSL_CONFIG = {
   videoUrl: '',
-  headline: 'Descubra como saber seu Lucro Real no TikTok Shop em 30 segundos (sem planilha)',
-  subheadline: 'Assista ao vídeo rápido abaixo ou clique em "Testar Sistema Ao Vivo" para ver na prática no seu celular ou PC.',
+  headline: 'Descubra como enxergar seu Lucro Real no TikTok Shop em 30 segundos',
+  subheadline: 'Sem planilhas chatas: veja quanto sobra no bolso depois de pagar produto, taxa da plataforma e comissão de afiliado.',
   ctaText: 'Quero Começar por R$ 120/mês',
 };
 
 function convertToEmbedUrl(rawUrl: string): { type: 'iframe' | 'video' | 'none'; src: string } {
   const url = rawUrl.trim();
   if (!url) return { type: 'none', src: '' };
+  if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) return { type: 'video', src: url };
 
-  if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
-    return { type: 'video', src: url };
-  }
-
-  // YouTube
   const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  if (ytMatch) {
-    return { type: 'iframe', src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0` };
-  }
+  if (ytMatch) return { type: 'iframe', src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0` };
 
-  // Vimeo
   const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (vimeoMatch) {
-    return { type: 'iframe', src: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
-  }
+  if (vimeoMatch) return { type: 'iframe', src: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
 
-  // Loom / Panda / generic embed URL
-  if (url.includes('loom.com/share/')) {
-    return { type: 'iframe', src: url.replace('/share/', '/embed/') };
-  }
+  if (url.includes('loom.com/share/')) return { type: 'iframe', src: url.replace('/share/', '/embed/') };
 
   return { type: 'iframe', src: url };
 }
@@ -115,95 +103,115 @@ const ERP_LAYMAN_PILLARS = [
 const FAQS = [
   {
     q: 'Nunca usei um ERP antes. Vou conseguir mexer sozinho?',
-    a: 'Sim! Criamos o sistema justamente para quem quer praticidade sem termos difíceis. Você aprende em menos de 10 minutos, e ainda entregamos tudo configurado para sua loja.',
+    a: 'Sim! Criamos o sistema justamente para quem quer praticidade sem termos difíceis. Você configura sua loja em 1 minuto colocando nome, @ e suas taxas, e o sistema já faz toda a conta sozinho.',
   },
   {
-    q: 'Qual a diferença entre o Plano Start (R$ 120/mês) e o Plano Pro com ERP Completo?',
-    a: 'O Plano Start (R$ 120/mês no mensal ou R$ 97/mês no anual) traz toda a operação TikTok Shop: Dashboard de Lucro, Caixa Live, Produtos com Taxa/Afiliado, Pedidos, Estoque e CRM. Já o Plano Pro com ERP Completo adiciona Financeiro DRE avançado, Contas a Pagar/Receber, Controle de Equipe/Comissões e emissão de relatórios executivos em PDF.',
+    q: 'Qual a diferença entre o Plano Essencial (R$ 120/mês) e o Plano Pro com ERP Completo?',
+    a: 'O Plano Essencial (R$ 120/mês no mensal ou R$ 97/mês no anual) traz toda a operação TikTok Shop: Dashboard de Lucro, Caixa Live, Produtos com Taxa/Afiliado, Pedidos, Estoque e CRM. Já o Plano Pro com ERP Completo adiciona Financeiro DRE completo, Contas a Pagar/Receber, Controle de Equipe/Comissões e relatórios em PDF.',
   },
   {
     q: 'Funciona no meu celular Android, iPhone e no PC?',
     a: 'Sim! Ele abre direto no navegador do computador e também pode ser instalado como aplicativo no Android e no iPhone sem ocupar memória.',
   },
   {
-    q: 'Posso testar antes de assinar?',
-    a: 'Com certeza! Clique em "Testar Sistema Ao Vivo" nesta página mesmo e experimente todas as telas agora, tanto no celular quanto no PC.',
+    q: 'Posso configurar minha loja e testar na prática agora?',
+    a: 'Com certeza! Clique em "Testar Sistema Ao Vivo" ou escolha seu plano abaixo para ativar e já abrir o app configurado com os dados da sua operação.',
   },
 ];
 
-const VSL_SCRIPT_TEMPLATE = `[GANCHO - 0s a 10s]
-"Se você vende no TikTok Shop e no fim do mês olha o saldo e não sabe quanto realmente sobrou de lucro, presta atenção nos próximos 60 segundos."
-
-[PROBLEMA - 10s a 25s]
-"Muita loja fatura alto em Live e Vídeo Curto, mas esquece de somar taxa da plataforma, comissão de afiliado, custo do produto e furo de estoque. Quando vê, vendeu muito e lucrou quase nada."
-
-[SOLUÇÃO - 25s a 50s]
-"Por isso a Solution Math criou o TikTok Shop OS: um sistema formato App no celular + PC que junta caixa de vendas, estoque automático, CRM com WhatsApp e um ERP simples que calcula seu lucro líquido real na hora — sem planilha chata."
-
-[OFERTA & CTA - 50s a 75s]
-"Você começa hoje mesmo por apenas R$ 120 por mês — ou R$ 97/mês no plano anual com 2 meses grátis. Clica no botão abaixo para testar a demonstração ao vivo ou falar direto com nosso time no WhatsApp."`;
-
 const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
   const [billing, setBilling] = useState<'monthly' | 'annual'>('monthly');
-  const [vslTab, setVslTab] = useState<'watch' | 'create'>('watch');
-  const [vslConfig, setVslConfig] = useState<VslConfig>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const urlVsl = params.get('vsl');
-      const saved = localStorage.getItem(VSL_STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : DEFAULT_VSL;
-      return urlVsl ? { ...DEFAULT_VSL, ...parsed, videoUrl: urlVsl } : { ...DEFAULT_VSL, ...parsed };
-    } catch {
-      return DEFAULT_VSL;
-    }
-  });
-  const [copiedVslLink, setCopiedVslLink] = useState(false);
-  const [copiedScript, setCopiedScript] = useState(false);
-  const [savedToast, setSavedToast] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  useEffect(() => {
-    // Keep saved VSL synced when user edits
-  }, [vslConfig]);
+  // Checkout & Auto-Onboarding State
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [selectedPlanKey, setSelectedPlanKey] = useState<'essencial' | 'erp'>('essencial');
+  const [paymentChoice, setPaymentChoice] = useState<'PIX' | 'Cartão'>('PIX');
+  const [checkoutStep, setCheckoutStep] = useState<'form' | 'confirmed'>('form');
+  const [checkoutForm, setCheckoutForm] = useState({
+    ownerName: '',
+    storeName: '',
+    tiktokHandle: '',
+    whatsapp: '',
+    platformFeePct: '6',
+    affiliatePct: '10',
+    packagingCost: '4.50',
+  });
 
-  const handleSaveVsl = () => {
-    localStorage.setItem(VSL_STORAGE_KEY, JSON.stringify(vslConfig));
-    setSavedToast(true);
-    setVslTab('watch');
-    setTimeout(() => setSavedToast(false), 3000);
-  };
-
-  const buildShareableVslUrl = () => {
-    const base = window.location.origin + window.location.pathname;
-    if (!vslConfig.videoUrl.trim()) return base;
-    return `${base}?vsl=${encodeURIComponent(vslConfig.videoUrl.trim())}`;
-  };
-
-  const copyVslLink = () => {
-    navigator.clipboard.writeText(buildShareableVslUrl());
-    setCopiedVslLink(true);
-    setTimeout(() => setCopiedVslLink(false), 2500);
-  };
-
-  const copyScript = () => {
-    navigator.clipboard.writeText(VSL_SCRIPT_TEMPLATE);
-    setCopiedScript(true);
-    setTimeout(() => setCopiedScript(false), 2500);
-  };
-
-  const waUrl = (planLabel: string) => {
-    const text = encodeURIComponent(
-      `Olá! Vim pela página do TikTok Shop OS (Solution Math) e quero contratar o ${planLabel}.`
-    );
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
-  };
-
-  const embed = convertToEmbedUrl(vslConfig.videoUrl);
+  const urlParams = new URLSearchParams(window.location.search);
+  const effectiveVideoUrl = urlParams.get('vsl') || VSL_CONFIG.videoUrl;
+  const embed = convertToEmbedUrl(effectiveVideoUrl);
 
   const essMonthly = 120;
   const essAnnualMonthly = 97;
   const erpMonthly = 247;
   const erpAnnualMonthly = 197;
+
+  const activePrice =
+    selectedPlanKey === 'essencial'
+      ? billing === 'monthly'
+        ? essMonthly
+        : essAnnualMonthly
+      : billing === 'monthly'
+      ? erpMonthly
+      : erpAnnualMonthly;
+
+  const activePlanLabel =
+    selectedPlanKey === 'essencial'
+      ? `TikTok Shop Essencial (${billing === 'monthly' ? 'R$ 120/mês' : 'Anual R$ 97/mês'})`
+      : `TikTok Shop + ERP Solution Math (${billing === 'monthly' ? 'R$ 247/mês' : 'Anual R$ 197/mês'})`;
+
+  const openCheckout = (plan: 'essencial' | 'erp') => {
+    setSelectedPlanKey(plan);
+    setCheckoutStep('form');
+    setCheckoutOpen(true);
+  };
+
+  const handleCheckoutSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkoutForm.storeName.trim() || !checkoutForm.whatsapp.trim()) return;
+
+    const cleanHandle = checkoutForm.tiktokHandle.trim()
+      ? checkoutForm.tiktokHandle.trim().startsWith('@')
+        ? checkoutForm.tiktokHandle.trim()
+        : `@${checkoutForm.tiktokHandle.trim()}`
+      : '@minhaloja.tiktok';
+
+    // Automação: já grava as configurações reais da operação no App do cliente
+    tiktokStoreService.saveOperationConfig(
+      {
+        storeName: checkoutForm.storeName.trim(),
+        tiktokHandle: cleanHandle,
+        ownerName: checkoutForm.ownerName.trim() || 'Empreendedor',
+        whatsapp: checkoutForm.whatsapp.trim(),
+        defaultPlatformFeePct: parseFloat(checkoutForm.platformFeePct) || 6,
+        defaultAffiliatePct: parseFloat(checkoutForm.affiliatePct) || 10,
+        packagingCostPerOrder: parseFloat(checkoutForm.packagingCost) || 0,
+        planName: activePlanLabel,
+        onboardingCompleted: true,
+      },
+      true
+    );
+
+    setCheckoutStep('confirmed');
+  };
+
+  const whatsappCheckoutHref = () => {
+    const msg = encodeURIComponent(
+      `Olá! Quero ativar minha assinatura do *${activePlanLabel}*.\n\n` +
+        `• Loja: ${checkoutForm.storeName}\n` +
+        `• TikTok: ${checkoutForm.tiktokHandle || 'Não informado'}\n` +
+        `• Responsável: ${checkoutForm.ownerName || 'Cliente'}\n` +
+        `• WhatsApp: ${checkoutForm.whatsapp}\n` +
+        `• Forma de pagamento: ${paymentChoice}\n` +
+        `• Taxas configuradas: ${checkoutForm.platformFeePct}% plataforma / ${checkoutForm.affiliatePct}% afiliado`
+    );
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
+  };
+
+  const waSupportHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    'Olá! Vim pela página do TikTok Shop OS (Solution Math) e gostaria de tirar uma dúvida sobre os planos.'
+  )}`;
 
   return (
     <div className="min-h-screen th-bg th-text flex flex-col">
@@ -221,7 +229,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
           </div>
 
           <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold th-muted whitespace-nowrap">
-            <a href="#vsl" className="hover:text-primary transition-colors">Vídeo / VSL</a>
+            <a href="#apresentacao" className="hover:text-primary transition-colors">Como Funciona</a>
             <a href="#vantagens" className="hover:text-primary transition-colors">Vantagens</a>
             <a href="#erp" className="hover:text-primary transition-colors">Plano ERP Simples</a>
             <a href="#precos" className="hover:text-primary transition-colors">Preços</a>
@@ -231,17 +239,23 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
             <ThemeToggle />
             <button
               onClick={onOpenApp}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-sm whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl th-surface2 border th-border text-xs font-bold hover:border-primary/50 transition-all whitespace-nowrap"
             >
-              <Smartphone size={14} />
-              <span>Abrir App + PC</span>
+              <Smartphone size={14} className="text-primary" />
+              <span>Testar App</span>
+            </button>
+            <button
+              onClick={() => openCheckout('essencial')}
+              className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-sm whitespace-nowrap"
+            >
+              <span>Assinar R$ 120/mês</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* HERO */}
-      <section className="relative overflow-hidden px-4 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16">
+      <section className="relative overflow-hidden px-4 sm:px-6 pt-10 pb-10 sm:pt-16 sm:pb-14">
         <div className="max-w-5xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full tiktok-pill text-xs font-bold text-primary">
             <Sparkles size={13} /> Sistema Completo TikTok Shop · App no Celular + PC
@@ -270,13 +284,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <a
-              href="#precos"
+            <button
+              onClick={() => openCheckout('essencial')}
               className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-white font-extrabold text-sm hover:bg-primary/90 transition-all pulse-neon"
             >
-              <span>Ver Planos (A partir de R$ 120/mês)</span>
+              <span>Começar Agora (R$ 120/mês)</span>
               <ArrowRight size={16} />
-            </a>
+            </button>
 
             <button
               onClick={onOpenApp}
@@ -289,192 +303,98 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
 
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs th-muted pt-2">
             <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-500" /> Funciona no Celular e no PC</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-500" /> Sem planilhas complicadas</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-500" /> Implantação assistida</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-500" /> Configurado em 1 minuto</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-500" /> Garantia de 7 dias</span>
           </div>
         </div>
       </section>
 
-      {/* ABA VSL (PLAYER + CRIADOR DE VSL) */}
-      <section id="vsl" className="px-4 sm:px-6 pb-16">
+      {/* VSL PLAYER OU SHOWCASE INTERATIVO (ZERO ELEMENTOS DE EDIÇÃO VISÍVEIS PARA VISITANTES) */}
+      <section id="apresentacao" className="px-4 sm:px-6 pb-16">
         <div className="max-w-4xl mx-auto th-card p-4 sm:p-6 shadow-xl border-t-4 border-t-primary space-y-5">
-          {/* Aba Switcher */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b th-border pb-4">
-            <div className="flex items-center gap-2">
-              <Video size={18} className="text-primary" />
-              <h2 className="font-bold text-sm sm:text-base th-text">Apresentação em Vídeo (VSL)</h2>
-            </div>
-
-            <div className="flex items-center gap-1.5 th-surface2 p-1 rounded-xl border th-border self-start sm:self-auto">
-              <button
-                onClick={() => setVslTab('watch')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  vslTab === 'watch' ? 'bg-primary text-white shadow-sm' : 'th-muted hover:th-text'
-                }`}
-              >
-                <Play size={13} /> Assistir VSL
-              </button>
-              <button
-                onClick={() => setVslTab('create')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  vslTab === 'create' ? 'bg-primary text-white shadow-sm' : 'th-muted hover:th-text'
-                }`}
-              >
-                <Settings2 size={13} /> Criar / Configurar VSL
-              </button>
-            </div>
-          </div>
-
-          {vslTab === 'watch' ? (
-            <div className="space-y-4">
+          {embed.type !== 'none' ? (
+            <>
               <div className="text-center space-y-1.5">
-                <h3 className="text-lg sm:text-2xl font-extrabold th-text">{vslConfig.headline}</h3>
-                <p className="text-xs sm:text-sm th-muted">{vslConfig.subheadline}</p>
+                <h2 className="text-lg sm:text-2xl font-extrabold th-text">{VSL_CONFIG.headline}</h2>
+                <p className="text-xs sm:text-sm th-muted">{VSL_CONFIG.subheadline}</p>
               </div>
-
-              {/* Player Container 16:9 */}
-              <div className="relative w-full aspect-video rounded-2xl overflow-hidden th-surface2 border th-border flex items-center justify-center">
-                {embed.type === 'iframe' && (
+              <div className="relative w-full aspect-video rounded-2xl overflow-hidden th-surface2 border th-border">
+                {embed.type === 'iframe' ? (
                   <iframe
                     src={embed.src}
                     className="w-full h-full border-0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
-                    title="VSL TikTok Shop OS"
+                    title="Apresentação TikTok Shop OS"
                   />
-                )}
-                {embed.type === 'video' && (
+                ) : (
                   <video src={embed.src} controls className="w-full h-full object-cover" />
                 )}
-                {embed.type === 'none' && (
-                  <div className="p-6 text-center space-y-4 max-w-md">
-                    <div className="w-16 h-16 rounded-full tiktok-gradient mx-auto flex items-center justify-center shadow-lg">
-                      <Play size={28} className="text-white ml-1" />
-                    </div>
-                    <div>
-                      <p className="font-bold th-text text-sm sm:text-base">
-                        Espaço pronto para o seu Vídeo de Vendas (VSL)
-                      </p>
-                      <p className="text-xs th-muted mt-1">
-                        Cole o link do seu vídeo do YouTube, Vimeo, PandaVideo ou MP4 na aba{' '}
-                        <strong className="text-primary">&ldquo;Criar / Configurar VSL&rdquo;</strong> acima, ou teste o sistema ao vivo agora.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <button
-                        onClick={() => setVslTab('create')}
-                        className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90"
-                      >
-                        + Colocar meu Vídeo VSL
-                      </button>
-                      <button
-                        onClick={onOpenApp}
-                        className="px-4 py-2 rounded-xl th-surface border th-border text-xs font-bold hover:border-primary/50"
-                      >
-                        Testar App Ao Vivo
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-                <a
-                  href={waUrl('Plano TikTok Shop (R$ 120/mês)')}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition-all"
-                >
-                  <MessageCircle size={16} /> {vslConfig.ctaText}
-                </a>
-                <button
-                  onClick={onOpenApp}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl th-surface2 border th-border text-xs font-bold hover:border-primary/50"
-                >
-                  <ExternalLink size={14} className="text-primary" /> Abrir Demonstração Interativa
-                </button>
-              </div>
-            </div>
+            </>
           ) : (
-            /* ABA CRIAR / CONFIGURAR VSL */
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="space-y-3.5">
-                <div className="flex items-center gap-2">
-                  <Video size={15} className="text-primary" />
-                  <h3 className="font-bold text-sm th-text">1. Configurar Vídeo & Chamada</h3>
-                </div>
-
-                <div>
-                  <label className="block text-xs th-muted font-semibold mb-1">
-                    Link do Vídeo VSL (YouTube, Vimeo, Loom ou MP4)
-                  </label>
-                  <input
-                    className="th-input text-xs"
-                    placeholder="Ex: https://www.youtube.com/watch?v=SEU_VIDEO"
-                    value={vslConfig.videoUrl}
-                    onChange={e => setVslConfig(c => ({ ...c, videoUrl: e.target.value }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs th-muted font-semibold mb-1">Título acima da VSL</label>
-                  <input
-                    className="th-input text-xs"
-                    value={vslConfig.headline}
-                    onChange={e => setVslConfig(c => ({ ...c, headline: e.target.value }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs th-muted font-semibold mb-1">Texto do Botão abaixo do Vídeo</label>
-                  <input
-                    className="th-input text-xs"
-                    value={vslConfig.ctaText}
-                    onChange={e => setVslConfig(c => ({ ...c, ctaText: e.target.value }))}
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    onClick={handleSaveVsl}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90"
-                  >
-                    <Check size={14} /> Salvar & Visualizar VSL
-                  </button>
-                  <button
-                    onClick={copyVslLink}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl th-surface2 border th-border text-xs font-bold hover:border-primary/40"
-                  >
-                    <Copy size={13} /> {copiedVslLink ? 'Link Copiado!' : 'Copiar Link com VSL'}
-                  </button>
-                </div>
-
-                {savedToast && (
-                  <p className="text-xs text-emerald-500 font-semibold">✓ VSL salva e atualizada na página!</p>
-                )}
+            /* Showcase Visual Limpo (quando o vídeo VSL ainda não foi inserido em VSL_CONFIG.videoUrl) */
+            <div className="space-y-5">
+              <div className="text-center space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500">
+                  <Play size={11} /> Visão Real do Sistema por Dentro
+                </span>
+                <h2 className="text-lg sm:text-2xl font-extrabold th-text">{VSL_CONFIG.headline}</h2>
+                <p className="text-xs sm:text-sm th-muted max-w-2xl mx-auto">{VSL_CONFIG.subheadline}</p>
               </div>
 
-              {/* Roteiro pronto para gravar VSL */}
-              <div className="th-surface2 border th-border rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold th-text">
-                      <FileText size={14} className="text-secondary" /> 2. Roteiro Pronto para Gravar (75s)
-                    </span>
-                    <button
-                      onClick={copyScript}
-                      className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
-                    >
-                      <Copy size={12} /> {copiedScript ? 'Copiado!' : 'Copiar Roteiro'}
-                    </button>
+              {/* Simulação Limpa do Painel */}
+              <div className="rounded-2xl th-surface2 border th-border p-4 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between border-b th-border pb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    <span className="text-xs font-bold th-muted ml-2">TikTok Shop OS · Painel Ao Vivo</span>
                   </div>
-                  <pre className="text-[11px] th-muted whitespace-pre-wrap font-sans leading-relaxed max-h-60 overflow-y-auto">
-                    {VSL_SCRIPT_TEMPLATE}
-                  </pre>
+                  <span className="text-[11px] font-bold text-emerald-500">● Live Shop Ativa</span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="th-card p-3.5">
+                    <p className="text-[10px] th-muted uppercase font-bold">Vendas Hoje (GMV)</p>
+                    <p className="text-lg sm:text-xl font-black th-text mt-0.5">R$ 2.480</p>
+                    <p className="text-[10px] text-primary font-semibold">19 pedidos hoje</p>
+                  </div>
+                  <div className="th-card p-3.5">
+                    <p className="text-[10px] th-muted uppercase font-bold">Taxas + Afiliados</p>
+                    <p className="text-lg sm:text-xl font-black text-rose-400 mt-0.5">- R$ 396</p>
+                    <p className="text-[10px] th-muted">Descontado automático</p>
+                  </div>
+                  <div className="th-card p-3.5 border-emerald-500/40">
+                    <p className="text-[10px] th-muted uppercase font-bold">Lucro Líquido Real</p>
+                    <p className="text-lg sm:text-xl font-black text-emerald-500 mt-0.5">R$ 1.294</p>
+                    <p className="text-[10px] text-emerald-500 font-semibold">Margem livre: 52,1%</p>
+                  </div>
+                  <div className="th-card p-3.5">
+                    <p className="text-[10px] th-muted uppercase font-bold">Alertas Estoque</p>
+                    <p className="text-lg sm:text-xl font-black text-amber-500 mt-0.5">2 SKUs</p>
+                    <p className="text-[10px] th-muted">Aviso antes de zerar</p>
+                  </div>
                 </div>
               </div>
             </div>
           )}
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+            <button
+              onClick={() => openCheckout('essencial')}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition-all"
+            >
+              <Zap size={16} /> {VSL_CONFIG.ctaText}
+            </button>
+            <button
+              onClick={onOpenApp}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl th-surface2 border th-border text-xs font-bold hover:border-primary/50"
+            >
+              <ExternalLink size={14} className="text-primary" /> Abrir Demonstração Interativa
+            </button>
+          </div>
         </div>
       </section>
 
@@ -614,13 +534,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
 
                 <ul className="space-y-2.5 text-xs sm:text-sm pt-2 border-t th-border">
                   {[
-                    'Dashboard com Lucro Líquido Real (desconta 6% + afiliado)',
+                    'Dashboard com Lucro Líquido Real (desconta taxa + afiliado)',
                     'Caixa Rápido / Live Checkout no Celular e PC',
                     'Catálogo de Produtos com Margem Automática',
                     'Controle de Pedidos com Status e Rastreio',
                     'Estoque Automático com Alerta de Reposição',
                     'CRM Simples de Clientes & Criadores + WhatsApp',
-                    'Aplicativo Instalável (Android, iPhone e PC)',
+                    'Configuração automática com as taxas da sua operação',
                   ].map(feat => (
                     <li key={feat} className="flex items-start gap-2 th-text">
                       <Check size={16} className="text-emerald-500 flex-shrink-0 mt-0.5" />
@@ -631,14 +551,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
               </div>
 
               <div className="pt-6 space-y-2.5">
-                <a
-                  href={waUrl(`Plano TikTok Shop Essencial (${billing === 'monthly' ? 'R$ 120/mês' : 'Anual R$ 97/mês'})`)}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  onClick={() => openCheckout('essencial')}
                   className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-primary text-white font-extrabold text-sm hover:bg-primary/90 transition-all"
                 >
-                  <MessageCircle size={16} /> Assinar por {billing === 'monthly' ? 'R$ 120/mês' : 'R$ 97/mês'}
-                </a>
+                  <Zap size={16} /> Assinar por {billing === 'monthly' ? 'R$ 120/mês' : 'R$ 97/mês'}
+                </button>
                 <button
                   onClick={onOpenApp}
                   className="w-full py-2.5 rounded-xl th-surface2 border th-border text-xs font-bold th-text hover:border-primary/40"
@@ -699,16 +617,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
               </div>
 
               <div className="pt-6 space-y-2.5">
-                <a
-                  href={waUrl(`Plano TikTok Shop + ERP Completo (${billing === 'monthly' ? 'R$ 247/mês' : 'Anual R$ 197/mês'})`)}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  onClick={() => openCheckout('erp')}
                   className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-all"
                 >
-                  <Zap size={16} /> Quero o Plano com ERP
-                </a>
+                  <Zap size={16} /> Assinar Plano com ERP ({billing === 'monthly' ? 'R$ 247/mês' : 'R$ 197/mês'})
+                </button>
                 <a
-                  href={waUrl('Dúvida sobre o Plano com ERP')}
+                  href={waSupportHref}
                   target="_blank"
                   rel="noreferrer"
                   className="w-full block text-center py-2.5 rounded-xl th-surface2 border th-border text-xs font-bold th-muted hover:th-text"
@@ -759,7 +675,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
         </div>
       </section>
 
-      {/* FOOTER COM NOSSA LOGO OFFICIAL SOLUTION MATH */}
+      {/* FOOTER COM NOSSA LOGO OFICIAL SOLUTION MATH */}
       <footer className="mt-auto border-t th-border th-surface px-4 sm:px-6 py-10">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3.5">
@@ -789,7 +705,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
               Acessar Sistema (App + PC)
             </button>
             <a
-              href={waUrl('Atendimento Solution Math')}
+              href={waSupportHref}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
@@ -799,6 +715,212 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
           </div>
         </div>
       </footer>
+
+      {/* MODAL DE CHECKOUT INTUITIVO + PRÉ-CONFIGURAÇÃO AUTOMÁTICA DO APP */}
+      {checkoutOpen && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="th-card w-full max-w-lg shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b th-border">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center">
+                  <Store size={18} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm sm:text-base th-text">
+                    {checkoutStep === 'form' ? 'Ativar Conta & Configurar Loja' : 'Pedido Registrado & App Pronto!'}
+                  </h3>
+                  <p className="text-[11px] th-muted">{activePlanLabel}</p>
+                </div>
+              </div>
+              <button onClick={() => setCheckoutOpen(false)} className="th-muted hover:text-rose-500">
+                <X size={18} />
+              </button>
+            </div>
+
+            {checkoutStep === 'form' ? (
+              <form onSubmit={handleCheckoutSubmit} className="p-5 space-y-4">
+                {/* Seletor de plano rápido */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlanKey('essencial')}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      selectedPlanKey === 'essencial'
+                        ? 'border-primary bg-primary/10'
+                        : 'th-surface2 th-border'
+                    }`}
+                  >
+                    <p className="text-xs font-bold th-text">Essencial (App + PC)</p>
+                    <p className="text-sm font-black text-primary">
+                      R$ {billing === 'monthly' ? essMonthly : essAnnualMonthly}/mês
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlanKey('erp')}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      selectedPlanKey === 'erp'
+                        ? 'border-emerald-500 bg-emerald-500/10'
+                        : 'th-surface2 th-border'
+                    }`}
+                  >
+                    <p className="text-xs font-bold th-text">Completo + ERP</p>
+                    <p className="text-sm font-black text-emerald-500">
+                      R$ {billing === 'monthly' ? erpMonthly : erpAnnualMonthly}/mês
+                    </p>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs th-muted font-semibold mb-1">Nome da sua Loja *</label>
+                    <input
+                      required
+                      className="th-input text-xs"
+                      placeholder="Ex: Glow Store Brasil"
+                      value={checkoutForm.storeName}
+                      onChange={e => setCheckoutForm(f => ({ ...f, storeName: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs th-muted font-semibold mb-1">@ da Loja no TikTok</label>
+                    <input
+                      className="th-input text-xs"
+                      placeholder="Ex: @glowstore.br"
+                      value={checkoutForm.tiktokHandle}
+                      onChange={e => setCheckoutForm(f => ({ ...f, tiktokHandle: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs th-muted font-semibold mb-1">Seu Nome</label>
+                    <input
+                      className="th-input text-xs"
+                      placeholder="Ex: João Silva"
+                      value={checkoutForm.ownerName}
+                      onChange={e => setCheckoutForm(f => ({ ...f, ownerName: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs th-muted font-semibold mb-1">Seu WhatsApp *</label>
+                    <input
+                      required
+                      className="th-input text-xs"
+                      placeholder="(11) 99999-8888"
+                      value={checkoutForm.whatsapp}
+                      onChange={e => setCheckoutForm(f => ({ ...f, whatsapp: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                {/* Configuração automática da operação */}
+                <div className="p-3.5 rounded-xl th-surface2 border th-border space-y-2.5">
+                  <p className="text-[11px] font-bold th-text uppercase tracking-wide">
+                    Configuração Automática da Operação (já sobe pro seu App):
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[10px] th-muted font-semibold mb-1">Taxa TikTok %</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className="th-input text-xs py-1.5"
+                        value={checkoutForm.platformFeePct}
+                        onChange={e => setCheckoutForm(f => ({ ...f, platformFeePct: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] th-muted font-semibold mb-1">Afiliado %</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className="th-input text-xs py-1.5"
+                        value={checkoutForm.affiliatePct}
+                        onChange={e => setCheckoutForm(f => ({ ...f, affiliatePct: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] th-muted font-semibold mb-1">Embalagem R$</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className="th-input text-xs py-1.5"
+                        value={checkoutForm.packagingCost}
+                        onChange={e => setCheckoutForm(f => ({ ...f, packagingCost: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pagamento */}
+                <div>
+                  <label className="block text-xs th-muted font-semibold mb-1.5">Como prefere pagar?</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['PIX', 'Cartão'] as const).map(pm => (
+                      <button
+                        type="button"
+                        key={pm}
+                        onClick={() => setPaymentChoice(pm)}
+                        className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                          paymentChoice === pm
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'th-surface2 th-text th-border'
+                        }`}
+                      >
+                        {pm === 'PIX' ? <Zap size={14} /> : <CreditCard size={14} />}
+                        {pm === 'PIX' ? 'PIX (Liberação Imediata)' : 'Cartão de Crédito'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-all"
+                >
+                  <Lock size={15} /> Finalizar por R$ {activePrice}/mês e Configurar Meu App
+                </button>
+              </form>
+            ) : (
+              <div className="p-6 text-center space-y-5">
+                <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-500 mx-auto flex items-center justify-center">
+                  <CheckCircle2 size={30} />
+                </div>
+                <div className="space-y-1.5">
+                  <h4 className="text-lg font-extrabold th-text">
+                    Sua loja &ldquo;{checkoutForm.storeName}&rdquo; já foi configurada!
+                  </h4>
+                  <p className="text-xs th-muted leading-relaxed">
+                    Suas taxas ({checkoutForm.platformFeePct}% TikTok + {checkoutForm.affiliatePct}% afiliado + R$ {checkoutForm.packagingCost} embalagem) já estão salvas no sistema. Agora finalize o pagamento para liberar seu acesso oficial:
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  <a
+                    href={whatsappCheckoutHref()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-all"
+                  >
+                    <MessageCircle size={16} /> 1. Pagar via {paymentChoice} e Ativar no WhatsApp
+                  </a>
+                  <button
+                    onClick={() => {
+                      setCheckoutOpen(false);
+                      onOpenApp();
+                    }}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary/15 text-primary font-bold text-xs hover:bg-primary/25 transition-all"
+                  >
+                    <Smartphone size={15} /> 2. Abrir Meu App Já Configurado Agora →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
