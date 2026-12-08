@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, ShoppingCart, Package, ClipboardList,
-  Warehouse, Download, RotateCcw, Smartphone, X, Users
+  Warehouse, Download, RotateCcw, Smartphone, X, Users, ArrowLeft
 } from 'lucide-react';
 import StoreDashboard from './StoreDashboard';
 import StorePDV from './StorePDV';
@@ -23,7 +23,11 @@ const NAV: { id: StoreView; label: string; shortLabel: string; Icon: any }[] = [
   { id: 'crm', label: 'CRM Leads', shortLabel: 'CRM', Icon: Users },
 ];
 
-const StoreShell: React.FC = () => {
+interface StoreShellProps {
+  onBackToLanding?: () => void;
+}
+
+const StoreShell: React.FC<StoreShellProps> = ({ onBackToLanding }) => {
   const [view, setView] = useState<StoreView>('dashboard');
   const [refreshKey, setRefreshKey] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -105,6 +109,14 @@ const StoreShell: React.FC = () => {
 
         {/* Bottom PC Actions */}
         <div className="space-y-2 pt-4 border-t th-border px-1">
+          {onBackToLanding && (
+            <button
+              onClick={onBackToLanding}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border th-border th-surface2 text-xs font-semibold th-muted hover:text-primary transition-colors"
+            >
+              <ArrowLeft size={13} /> Página de Vendas & VSL
+            </button>
+          )}
           <button
             onClick={handleInstallClick}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl tiktok-pill text-xs font-bold th-text hover:border-primary/60 transition-all"
@@ -122,16 +134,30 @@ const StoreShell: React.FC = () => {
               <RotateCcw size={13} /> Resetar
             </button>
           </div>
+
+          <div className="flex items-center gap-2 pt-2 px-1">
+            <img src="./logo.jpg" alt="Solution Math" className="w-6 h-6 rounded-md object-cover border th-border" />
+            <span className="text-[10px] th-muted font-semibold truncate">Solution Math OS</span>
+          </div>
         </div>
       </aside>
 
       {/* Mobile App Top Bar */}
       <header className="md:hidden sticky top-0 z-30 th-topbar px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          {onBackToLanding && (
+            <button
+              onClick={onBackToLanding}
+              className="p-1.5 rounded-lg border th-border th-surface2 th-muted"
+              title="Voltar para Página do Produto"
+            >
+              <ArrowLeft size={14} />
+            </button>
+          )}
           <img src="./icon.svg" alt="TikTok Shop OS" className="w-8 h-8 rounded-lg flex-shrink-0" />
           <div className="min-w-0">
             <p className="text-sm font-extrabold th-text leading-tight truncate">TikTok Shop OS</p>
-            <p className="text-[10px] text-primary font-semibold truncate">App + PC · Loja Conectada</p>
+            <p className="text-[10px] text-primary font-semibold truncate">Solution Math · App + PC</p>
           </div>
         </div>
 
