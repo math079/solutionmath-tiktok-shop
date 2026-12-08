@@ -210,17 +210,17 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
       {/* Sticky Top Navbar */}
       <header className="sticky top-0 z-40 th-topbar backdrop-blur-md bg-opacity-90 px-4 sm:px-6 py-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 flex-shrink-0">
             <img src="./icon.svg" alt="TikTok Shop OS" className="w-9 h-9 rounded-xl flex-shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm sm:text-base font-extrabold tracking-tight truncate">
+            <div className="whitespace-nowrap">
+              <p className="text-sm sm:text-base font-extrabold tracking-tight">
                 TikTok Shop <span className="text-primary">OS</span>
               </p>
-              <p className="text-[10px] th-muted font-medium truncate">por Solution Math</p>
+              <p className="text-[10px] th-muted font-medium">por Solution Math</p>
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold th-muted">
+          <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold th-muted whitespace-nowrap">
             <a href="#vsl" className="hover:text-primary transition-colors">Vídeo / VSL</a>
             <a href="#vantagens" className="hover:text-primary transition-colors">Vantagens</a>
             <a href="#erp" className="hover:text-primary transition-colors">Plano ERP Simples</a>
@@ -231,7 +231,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
             <ThemeToggle />
             <button
               onClick={onOpenApp}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-sm whitespace-nowrap"
             >
               <Smartphone size={14} />
               <span>Abrir App + PC</span>
@@ -247,9 +247,21 @@ const LandingPage: React.FC<LandingPageProps> = ({ onOpenApp }) => {
             <Sparkles size={13} /> Sistema Completo TikTok Shop · App no Celular + PC
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.12]">
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.14]">
             Pare de vender no escuro no{' '}
-            <span className="bg-clip-text text-transparent tiktok-gradient">TikTok Shop</span>.
+            <span
+              className="inline-block"
+              style={{
+                backgroundImage: 'linear-gradient(90deg, #00d4cb 0%, #fe2c55 100%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                color: 'transparent',
+              }}
+            >
+              TikTok Shop
+            </span>
+            .
             <br className="hidden sm:block" /> Veja seu <span className="text-emerald-500">Lucro Real</span> na hora.
           </h1>
 
